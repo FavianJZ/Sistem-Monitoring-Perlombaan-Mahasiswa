@@ -1,10 +1,10 @@
-# SiMonLomba — Sistem Monitoring Perlombaan Mahasiswa
+# SiMonLomba - Sistem Monitoring Perlombaan Mahasiswa
 
 Aplikasi web untuk mencatat, memantau, dan mengarsipkan keikutsertaan mahasiswa dalam perlombaan:
 mahasiswa mendaftarkan lomba beserta buktinya, dosen pembimbing memverifikasi, dan program studi
 mendapat arsip prestasi yang siap diekspor untuk laporan akreditasi.
 
-> **Ingin memasang SiMonLomba sendiri?** Ikuti **[docs/PANDUAN-SETUP.md](docs/PANDUAN-SETUP.md)** —
+> **Ingin memasang SiMonLomba sendiri?** Ikuti **[docs/PANDUAN-SETUP.md](docs/PANDUAN-SETUP.md)** -
 > langkah lengkap dari unduh ZIP sampai situs berjalan di Vercel + Supabase,
 > termasuk email Gmail, login Google, pengingat jadwal, dan troubleshooting.
 
