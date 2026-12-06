@@ -3,10 +3,11 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { DaftarPrestasi } from './DaftarPrestasi'
+import { KartuPrestasi } from './KartuPrestasi'
 
 const USER = { nama: 'User-Mahasiswa(1)', nim: '2502019876', prodi: 'Software Engineering' }
 
-function item(id, capaian, peringkat, extra = {}) {
+function contohPrestasi(id, capaian, peringkat, extra = {}) {
   const sertifikat = {
     id: `${id}-s`,
     tipe: 'sertifikat',
@@ -29,38 +30,33 @@ function item(id, capaian, peringkat, extra = {}) {
   }
 }
 
-function tampilkan(prestasi) {
-  return render(
-    <MemoryRouter>
-      <DaftarPrestasi user={USER} prestasi={prestasi} />
-    </MemoryRouter>,
-  )
-}
-
 describe('DaftarPrestasi', () => {
-  it('menampilkan identitas mahasiswa dan prestasi sesuai urutan yang diberikan', () => {
-    tampilkan([item('a', 'juara_1', 1), item('b', 'juara_2', 2), item('c', 'juara_3', 3)])
+  it('menampilkan semua prestasi sesuai urutan yang diberikan', () => {
+    render(
+      <MemoryRouter>
+        <DaftarPrestasi
+          prestasi={[
+            contohPrestasi('a', 'juara_1', 1),
+            contohPrestasi('b', 'juara_2', 2),
+            contohPrestasi('c', 'juara_3', 3),
+          ]}
+        />
+      </MemoryRouter>,
+    )
 
-    expect(screen.getByText('User-Mahasiswa(1)')).toBeInTheDocument()
-    expect(screen.getByText(/2502019876 · Software Engineering/)).toBeInTheDocument()
-    expect(screen.getByText('prestasi terverifikasi')).toBeInTheDocument()
-
-    const baris = screen.getAllByRole('listitem')
+    expect(screen.getByText('Semua prestasi (3)')).toBeInTheDocument()
+    const baris = within(screen.getByRole('list', { name: 'Daftar prestasi' })).getAllByRole('listitem')
     expect(baris).toHaveLength(3)
     expect(within(baris[0]).getByText('Lomba a')).toBeInTheDocument()
-    expect(within(baris[0]).getByText('Juara 1')).toBeInTheDocument()
     expect(within(baris[2]).getByText('Juara 3')).toBeInTheDocument()
   })
 
-  it('meringkas jumlah per capaian', () => {
-    tampilkan([item('a', 'juara_1', 1), item('b', 'juara_1', 1), item('c', 'finalis', 5)])
-
-    expect(screen.getByText('2× Juara 1')).toBeInTheDocument()
-    expect(screen.getByText('1× Finalis')).toBeInTheDocument()
-  })
-
   it('membuka pratinjau sertifikat tanpa tombol verifikasi atau unggah ulang', async () => {
-    tampilkan([item('a', 'juara_1', 1)])
+    render(
+      <MemoryRouter>
+        <DaftarPrestasi prestasi={[contohPrestasi('a', 'juara_1', 1)]} />
+      </MemoryRouter>,
+    )
 
     await userEvent.click(screen.getByRole('button', { name: /Lihat sertifikat/ }))
 
@@ -70,9 +66,54 @@ describe('DaftarPrestasi', () => {
   })
 
   it('menampilkan keadaan kosong bila belum ada prestasi terverifikasi', () => {
-    tampilkan([])
+    render(
+      <MemoryRouter>
+        <DaftarPrestasi prestasi={[]} />
+      </MemoryRouter>,
+    )
 
     expect(screen.getByText('Belum ada prestasi terverifikasi')).toBeInTheDocument()
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Daftar prestasi' })).not.toBeInTheDocument()
+  })
+})
+
+describe('KartuPrestasi', () => {
+  it('berukuran gambar LinkedIn 1200 x 627 dan memuat identitas mahasiswa', () => {
+    render(<KartuPrestasi user={USER} prestasi={[contohPrestasi('a', 'juara_1', 1)]} />)
+
+    const kartu = screen.getByTestId('kartu-prestasi')
+    expect(kartu.style.width).toBe('1200px')
+    expect(kartu.style.height).toBe('627px')
+    expect(within(kartu).getByText('User-Mahasiswa(1)')).toBeInTheDocument()
+    expect(within(kartu).getByText('Software Engineering · 2502019876')).toBeInTheDocument()
+  })
+
+  it('hanya menyorot tiga prestasi teratas dan meringkas sisanya', () => {
+    render(
+      <KartuPrestasi
+        user={USER}
+        prestasi={[
+          contohPrestasi('a', 'juara_1', 1),
+          contohPrestasi('b', 'juara_1', 1),
+          contohPrestasi('c', 'juara_2', 2),
+          contohPrestasi('d', 'finalis', 5),
+          contohPrestasi('e', 'peserta', 6),
+        ]}
+      />,
+    )
+
+    const kartu = screen.getByTestId('kartu-prestasi')
+    expect(within(kartu).getByText('Lomba a')).toBeInTheDocument()
+    expect(within(kartu).getByText('Lomba c')).toBeInTheDocument()
+    expect(within(kartu).queryByText('Lomba d')).not.toBeInTheDocument()
+    expect(within(kartu).queryByText('Lomba e')).not.toBeInTheDocument()
+    expect(within(kartu).getByText(/\+2 prestasi lain/)).toBeInTheDocument()
+    expect(within(kartu).getByText(/2× Juara 1/)).toBeInTheDocument()
+  })
+
+  it('menampilkan pesan kosong bila belum ada prestasi', () => {
+    render(<KartuPrestasi user={USER} prestasi={[]} />)
+
+    expect(screen.getByText('Belum ada prestasi terverifikasi')).toBeInTheDocument()
   })
 })

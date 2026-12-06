@@ -2,13 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileCheck, Medal, Newspaper, Trophy } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CapaianBadge } from '@/components/ui/StatusBadge'
 import { ModalPratinjauDokumen } from '@/features/lomba/ModalPratinjauDokumen'
-import { CAPAIAN_LOMBA } from '@/config/domain'
 import { cn } from '@/lib/cn'
 import { formatBulanTahun } from '@/lib/date'
 
@@ -18,46 +16,14 @@ const WARNA_MEDALI = {
   3: 'bg-orange-100 text-orange-700',
 }
 
-function ringkasCapaian(prestasi) {
-  const jumlah = {}
-  for (const item of prestasi) jumlah[item.capaian] = (jumlah[item.capaian] ?? 0) + 1
-  return Object.entries(CAPAIAN_LOMBA)
-    .filter(([kunci]) => jumlah[kunci])
-    .map(([kunci, meta]) => ({ kunci, label: meta.label, jumlah: jumlah[kunci] }))
-}
-
-export function DaftarPrestasi({ user, prestasi = [] }) {
+export function DaftarPrestasi({ prestasi = [] }) {
   const [pratinjau, setPratinjau] = useState(null)
-  const ringkasan = ringkasCapaian(prestasi)
 
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle>Daftar Prestasi</CardTitle>
+        <CardTitle>Semua prestasi ({prestasi.length})</CardTitle>
       </CardHeader>
-
-      <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center">
-        <Avatar nama={user.nama} src={user.avatarUrl} size="lg" />
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold text-slate-900">{user.nama}</p>
-          <p className="text-sm text-slate-600">
-            {[user.nim, user.prodi, 'BINUS University'].filter(Boolean).join(' · ')}
-          </p>
-          {ringkasan.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {ringkasan.map((item) => (
-                <Badge key={item.kunci} tone="neutral" size="sm">
-                  {item.jumlah}× {item.label}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="text-left sm:text-right">
-          <p className="text-3xl font-bold text-primary-700">{prestasi.length}</p>
-          <p className="text-xs text-slate-500">prestasi terverifikasi</p>
-        </div>
-      </div>
 
       {prestasi.length === 0 ? (
         <EmptyState

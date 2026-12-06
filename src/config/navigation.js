@@ -5,6 +5,7 @@ import {
   Database,
   LayoutDashboard,
   ListFilter,
+  Medal,
   Palette,
   Trophy,
   UserRound,
@@ -16,6 +17,7 @@ export const NAV_ITEMS = {
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/lomba-saya', label: 'Lomba Saya', icon: Trophy, end: true },
     { to: '/lomba-saya/baru', label: 'Daftarkan Lomba', icon: CirclePlus },
+    { to: '/prestasi', label: 'Prestasi Saya', icon: Medal },
     { to: '/profil', label: 'Profil', icon: UserRound },
   ],
   dosen: [
