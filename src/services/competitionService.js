@@ -8,6 +8,7 @@ import {
   agendaTerdekat,
   bolehHapusLomba,
   bolehTandaiTidakLanjut,
+  daftarPrestasi,
   filterLomba,
   filterPeserta,
   hitungKelengkapan,
@@ -378,6 +379,13 @@ export async function statistikLomba(filter = {}, opsi = {}) {
 
   const tersaring = filterLomba(await store.bacaSemua(), filter, acuan)
   return hitungStatistik(tersaring, acuan)
+}
+
+export async function prestasiLomba(filter = {}, opsi = {}) {
+  await jeda(opsi.jeda)
+  const acuan = sekarang(opsi)
+
+  return daftarPrestasi(filterLomba(await store.bacaSemua(), filter, acuan))
 }
 
 export async function agendaLomba(filter = {}, opsi = {}) {

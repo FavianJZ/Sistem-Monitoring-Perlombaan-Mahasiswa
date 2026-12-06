@@ -117,6 +117,8 @@ export default function DashboardMahasiswa() {
                   : ''
               }`}
               tone="success"
+              to="/prestasi"
+              aksiLabel="Lihat kartu prestasi"
             />
           </div>
 

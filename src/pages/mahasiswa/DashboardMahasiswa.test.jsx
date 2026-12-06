@@ -100,4 +100,13 @@ describe('Dashboard Mahasiswa', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Lomba Saya' })).toBeInTheDocument()
   })
+
+  it('kartu Prestasi tercatat membuka halaman Prestasi Saya', async () => {
+    const user = userEvent.setup()
+    renderApp('/', { sesi: buatSesi('mhs-2') })
+
+    await user.click(await screen.findByRole('link', { name: /Prestasi tercatat/ }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Prestasi Saya' })).toBeInTheDocument()
+  })
 })

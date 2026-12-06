@@ -8,6 +8,7 @@ import LombaSaya from '@/pages/mahasiswa/LombaSaya'
 import PendaftaranLomba from '@/pages/mahasiswa/PendaftaranLomba'
 import DetailLombaSaya from '@/pages/mahasiswa/DetailLombaSaya'
 import Profil from '@/pages/mahasiswa/Profil'
+import PrestasiSaya from '@/pages/mahasiswa/PrestasiSaya'
 import DashboardMonitoring from '@/pages/dosen/DashboardMonitoring'
 import MonitoringLomba from '@/pages/dosen/MonitoringLomba'
 import DetailLombaDosen from '@/pages/dosen/DetailLombaDosen'
@@ -47,6 +48,7 @@ export default function App({ sesiAwal }) {
                 <Route path="lomba-saya" element={<LombaSaya />} />
                 <Route path="lomba-saya/baru" element={<PendaftaranLomba />} />
                 <Route path="lomba-saya/:id" element={<DetailLombaSaya />} />
+                <Route path="prestasi" element={<PrestasiSaya />} />
               </Route>
 
               <Route element={<RequireAuth roles={ROLE_PEMANTAU} />}>
