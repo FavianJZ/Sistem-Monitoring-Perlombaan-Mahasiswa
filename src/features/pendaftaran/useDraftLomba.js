@@ -9,8 +9,8 @@ import {
   simpanDraft,
 } from './draft'
 
-export function useDraftLomba(pengguna) {
-  const kunci = useMemo(() => kunciDraft(pengguna.id), [pengguna.id])
+export function useDraftLomba(pengguna, { idMinat = null } = {}) {
+  const kunci = useMemo(() => kunciDraft(pengguna.id, idMinat), [pengguna.id, idMinat])
 
   const [draft, setDraft] = useState(() => {
     const tersimpan = bacaDraft(kunci)

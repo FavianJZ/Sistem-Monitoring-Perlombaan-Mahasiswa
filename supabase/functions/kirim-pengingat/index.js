@@ -44,8 +44,10 @@ Deno.serve(async (req) => {
   })
 
   const [lomba, profil] = await Promise.all([
-    ambilSemua(() => supabase.from('data_lomba').select('id, created_by, data').order('id')),
-    ambilSemua(() => supabase.from('profiles').select('id, email, nim').order('id')),
+    ambilSemua(() =>
+      supabase.from('data_lomba').select('id, created_by, dosen_pembimbing_id, data').order('id'),
+    ),
+    ambilSemua(() => supabase.from('profiles').select('id, email, nim, nama').order('id')),
   ])
   if (lomba.error || profil.error) {
     return jawab(500, { galat: (lomba.error ?? profil.error).message })
@@ -93,7 +95,10 @@ Deno.serve(async (req) => {
       }
 
       try {
-        const { subjek, teks, html } = isiEmailPengingat(pengingat, situsUrl)
+        const pemilik = profil.data.find((p) => p.id === pengingat.pemilikId)
+        const { subjek, teks, html } = isiEmailPengingat(pengingat, situsUrl, {
+          namaMahasiswa: pemilik?.nama ?? null,
+        })
         await klienSmtp().send({
           from: `SiMonLomba <${smtpUser}>`,
           to: smtpUser,

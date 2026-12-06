@@ -20,7 +20,8 @@ import { InfoLomba } from '@/features/lomba/InfoLomba'
 import { RingkasanHasil } from '@/features/lomba/RingkasanHasil'
 import { RingkasanTidakLanjut } from '@/features/lomba/RingkasanTidakLanjut'
 import { formatTanggal } from '@/lib/date'
-import { labelTahapan } from '@/config/domain'
+import { STATUS_MINAT, labelTahapan } from '@/config/domain'
+import { DetailMinat } from '@/features/minat/DetailMinat'
 
 function judulTahapan(tahap) {
   if (tahap.jenis === 'kustom') return tahap.label?.trim() || 'Tahapan tambahan'
@@ -62,6 +63,10 @@ export default function DetailLombaDosen() {
         />
       </div>
     )
+  }
+
+  if (lomba.status === STATUS_MINAT) {
+    return <DetailMinat lomba={lomba} role="dosen" kembaliKe="/monitoring/lomba" />
   }
 
   const tahapan = tahapanTerurut(lomba)

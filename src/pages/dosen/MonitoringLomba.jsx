@@ -175,7 +175,10 @@ export default function MonitoringLomba() {
     {
       key: 'dokumen',
       header: 'Dokumen',
-      render: (lomba) => (
+      render: (lomba) =>
+        lomba.status === 'minat' ? (
+          <span className="text-xs text-slate-400">Belum perlu</span>
+        ) : (
         <div>
           <KelengkapanBadge lengkap={lomba.kelengkapan.lengkap} size="sm" />
           {!lomba.kelengkapan.lengkap && (
@@ -184,7 +187,7 @@ export default function MonitoringLomba() {
             </p>
           )}
         </div>
-      ),
+        ),
     },
     {
       key: 'aksi',

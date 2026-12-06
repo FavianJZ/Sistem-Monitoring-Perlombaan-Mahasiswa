@@ -8,7 +8,10 @@ import { formatTanggalDenganHari } from '@/lib/date'
 import { labelTahapan } from '@/config/domain'
 import { MODE_DEMO } from '@/config/mode'
 import { cn } from '@/lib/cn'
-import { isiEmailPengingat } from '../../../supabase/functions/kirim-pengingat/pengingat.js'
+import {
+  JADWAL_BUKA,
+  isiEmailPengingat,
+} from '../../../supabase/functions/kirim-pengingat/pengingat.js'
 
 export function teksSisaHari(sisaHari) {
   if (sisaHari === 0) return 'Hari ini'
@@ -28,11 +31,13 @@ export function contohEmail(item) {
       namaLomba: item.namaLomba,
       namaTim: item.namaTim,
       tahap: item.tahap,
-      jadwal: {
-        kode: hariIni ? 'h0' : 'h3',
-        selisihHari: item.sisaHari,
-        judul: hariIni ? 'hari ini' : teksSisaHari(item.sisaHari).toLowerCase(),
-      },
+      jadwal: item.tahap?.dariMinat
+        ? JADWAL_BUKA
+        : {
+            kode: hariIni ? 'h0' : 'h3',
+            selisihHari: item.sisaHari,
+            judul: hariIni ? 'hari ini' : teksSisaHari(item.sisaHari).toLowerCase(),
+          },
     },
     window.location.origin,
   )

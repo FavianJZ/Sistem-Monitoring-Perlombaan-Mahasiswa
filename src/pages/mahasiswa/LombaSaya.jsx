@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CirclePlus, FilterX, Search, Trophy } from 'lucide-react'
+import { Bookmark, CirclePlus, FilterX, Search, Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -130,7 +130,10 @@ export default function LombaSaya() {
     {
       key: 'dokumen',
       header: 'Dokumen',
-      render: (lomba) => (
+      render: (lomba) =>
+        lomba.status === 'minat' ? (
+          <span className="text-xs text-slate-400">Belum perlu</span>
+        ) : (
         <div>
           <KelengkapanBadge lengkap={lomba.kelengkapan.lengkap} size="sm" />
           {!lomba.kelengkapan.lengkap && (
@@ -139,7 +142,7 @@ export default function LombaSaya() {
             </p>
           )}
         </div>
-      ),
+        ),
     },
     {
       key: 'aksi',
@@ -174,11 +177,16 @@ export default function LombaSaya() {
 
       <PageHeader
         title="Lomba Saya"
-        description="Seluruh keikutsertaan lomba yang sudah kamu daftarkan beserta statusnya."
+        description="Seluruh keikutsertaan lomba yang sudah kamu daftarkan beserta statusnya, termasuk lomba yang kamu minati."
         actions={
-          <Button as={Link} to="/lomba-saya/baru" leadingIcon={CirclePlus}>
-            Daftarkan Lomba
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button as={Link} to="/lomba-saya/minat/baru" variant="outline" leadingIcon={Bookmark}>
+              Catat Minat
+            </Button>
+            <Button as={Link} to="/lomba-saya/baru" leadingIcon={CirclePlus}>
+              Daftarkan Lomba
+            </Button>
+          </div>
         }
       />
 

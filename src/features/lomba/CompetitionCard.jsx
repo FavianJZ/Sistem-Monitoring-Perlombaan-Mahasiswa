@@ -6,6 +6,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/lib/cn'
 import { formatTanggal, waktuTahap } from '@/lib/date'
 import { labelTahapan } from '@/config/domain'
+import { InfoBukaMinat } from '@/features/minat/InfoBukaMinat'
 import { namaPengguna } from '@/services/userService'
 
 export function CompetitionCard({ lomba, to, acuan = new Date(), className }) {
@@ -97,6 +98,9 @@ export function CompetitionCard({ lomba, to, acuan = new Date(), className }) {
       </div>
 
       <div className="mt-auto space-y-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3">
+        {lomba.status === 'minat' ? (
+          <InfoBukaMinat lomba={lomba} className="text-sm" />
+        ) : (
         <div>
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-medium text-slate-600">Progres tahapan</span>
@@ -112,9 +116,10 @@ export function CompetitionCard({ lomba, to, acuan = new Date(), className }) {
             label={`Progres tahapan ${lomba.nama}`}
           />
         </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
-          <KelengkapanBadge lengkap={lomba.kelengkapan.lengkap} size="sm" />
+          {lomba.status !== 'minat' && <KelengkapanBadge lengkap={lomba.kelengkapan.lengkap} size="sm" />}
 
           {lomba.linkPublikasi && (
             <a

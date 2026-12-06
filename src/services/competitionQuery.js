@@ -13,6 +13,7 @@ import {
   JENIS_TAHAPAN,
   STATUS_AKHIR,
   STATUS_LOMBA,
+  STATUS_MINAT,
 } from '@/config/domain'
 
 export const BERKAS_WAJIB = Object.entries(JENIS_BERKAS)
@@ -39,8 +40,36 @@ export function hitungKelengkapan(lomba) {
   }
 }
 
+export function lombaMinat(lomba) {
+  return lomba?.status === STATUS_MINAT
+}
+
+// Lomba minat belum punya tahapan. Tanggal pendaftaran dibuka diperlakukan sebagai
+// satu-satunya tahapan, sehingga ikut tampil di agenda, kalender, dan lonceng pengingat.
+function tahapanEfektif(lomba) {
+  if (lombaMinat(lomba)) {
+    const tanggalBuka = lomba.minat?.tanggalBuka
+    return tanggalBuka
+      ? [{ id: `${lomba.id}-buka`, jenis: 'pendaftaran', tanggalMulai: tanggalBuka, tanggalSelesai: null, dariMinat: true }]
+      : []
+  }
+  return lomba?.tahapan ?? []
+}
+
+export function infoMinat(lomba, acuan = new Date()) {
+  if (!lombaMinat(lomba)) return null
+  const tanggalBuka = lomba.minat?.tanggalBuka ?? null
+  const sisaHari = tanggalBuka ? selisihHari(acuan, tanggalBuka) : null
+  return {
+    tanggalBuka,
+    catatan: lomba.minat?.catatan ?? '',
+    sisaHari,
+    sudahBuka: sisaHari !== null && sisaHari <= 0,
+  }
+}
+
 export function tahapanTerurut(lomba) {
-  return [...(lomba?.tahapan ?? [])]
+  return [...tahapanEfektif(lomba)]
     .filter((tahap) => tahap.tanggalMulai)
     .sort((a, b) => {
       const selisih = a.tanggalMulai.localeCompare(b.tanggalMulai)
@@ -190,7 +219,9 @@ export function filterLomba(items = [], filter = {}, acuan = new Date()) {
       if (!adaProdi) return false
     }
 
-    if (filter.hanyaDokumenBelumLengkap && hitungKelengkapan(lomba).lengkap) return false
+    if (filter.hanyaDokumenBelumLengkap && (lombaMinat(lomba) || hitungKelengkapan(lomba).lengkap)) {
+      return false
+    }
 
     if ((dari || sampai) && !adaTahapanDiRentang(lomba, dari, sampai, filter.jenisTahapan)) {
       return false
@@ -258,6 +289,9 @@ export function lombaBerhenti(lomba) {
 }
 
 export function bolehTandaiTidakLanjut(lomba) {
+  if (lombaMinat(lomba)) {
+    return { boleh: false, alasan: 'Minat lomba cukup dibatalkan, tidak perlu ditandai tidak lanjut.', kode: 'MINAT' }
+  }
   if (lombaBerhenti(lomba)) {
     return { boleh: false, alasan: 'Lomba ini sudah ditandai tidak lanjut.', kode: 'SUDAH_TIDAK_LANJUT' }
   }
@@ -288,6 +322,9 @@ export function bolehHapusLomba(lomba) {
 }
 
 export function bolehLaporHasil(lomba, acuan = new Date()) {
+  if (lombaMinat(lomba)) {
+    return { boleh: false, alasan: 'Lomba ini baru dicatat sebagai minat.', kode: 'MINAT' }
+  }
   if (lombaBerhenti(lomba)) {
     return {
       boleh: false,
@@ -393,6 +430,7 @@ export function ringkasLomba(lomba, acuan = new Date()) {
     penghentian: bolehTandaiTidakLanjut(lomba),
     penghapusan: bolehHapusLomba(lomba),
     progres: progresTahapan(lomba, acuan),
+    infoMinat: infoMinat(lomba, acuan),
   }
 }
 
@@ -405,7 +443,7 @@ export function hitungStatistik(items = [], acuan = new Date()) {
   const awal = awalBulan(acuan)
   const akhir = akhirBulan(acuan)
 
-  const perStatus = { terdaftar: 0, berlangsung: 0, selesai: 0, tidak_lanjut: 0 }
+  const perStatus = { minat: 0, terdaftar: 0, berlangsung: 0, selesai: 0, tidak_lanjut: 0 }
   const perTingkat = {}
   const perBidang = {}
   const perCapaian = {}
@@ -419,6 +457,8 @@ export function hitungStatistik(items = [], acuan = new Date()) {
 
   for (const lomba of items) {
     tambahHitungan(perStatus, lomba.status)
+    // Minat belum termasuk keikutsertaan: tidak dihitung di sebaran, mahasiswa aktif, atau dokumen.
+    if (lombaMinat(lomba)) continue
     tambahHitungan(perTingkat, lomba.tingkat)
     tambahHitungan(perBidang, lomba.bidang)
 

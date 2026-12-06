@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
+  CircleAlert,
   ClipboardCheck,
   History,
   Save,
   Trash2,
 } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { SkeletonText } from '@/components/ui/Skeleton'
+import { tahapanAwal } from '@/features/pendaftaran/draft'
+import { STATUS_MINAT } from '@/config/domain'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
@@ -17,7 +22,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/auth/AuthContext'
 import { useAsync } from '@/hooks/useAsync'
 import { daftarDosen } from '@/services/userService'
-import { buatLomba } from '@/services/competitionService'
+import { buatLomba, detailLomba, lanjutkanMinat } from '@/services/competitionService'
 import { langkahUntuk } from '@/features/pendaftaran/langkah'
 import { useDraftLomba } from '@/features/pendaftaran/useDraftLomba'
 import { validasiLangkah } from '@/features/pendaftaran/validasi'
@@ -29,12 +34,42 @@ import { LangkahPoster } from '@/features/pendaftaran/LangkahPoster'
 import { LangkahTimeline } from '@/features/pendaftaran/LangkahTimeline'
 import { Tinjauan } from '@/features/pendaftaran/Tinjauan'
 
+function isianDariMinat(minat) {
+  return {
+    dariMinat: minat.id,
+    nama: minat.nama ?? '',
+    penyelenggara: minat.penyelenggara ?? '',
+    bidang: minat.bidang ?? '',
+    tingkat: minat.tingkat ?? '',
+    jenis: minat.jenis ?? 'individu',
+    namaTim: minat.namaTim ?? '',
+    dosenPembimbingId: minat.dosenPembimbingId ?? '',
+    linkPublikasi: minat.linkPublikasi ?? '',
+    tahapan: tahapanAwal().map((tahap) =>
+      tahap.jenis === 'pendaftaran' ? { ...tahap, tanggalMulai: minat.minat?.tanggalBuka ?? '' } : tahap,
+    ),
+  }
+}
+
 export default function PendaftaranLomba() {
   const { user } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
-  const formDraft = useDraftLomba(user)
+  const [params] = useSearchParams()
+  const idMinat = params.get('dariMinat')
+  const formDraft = useDraftLomba(user, { idMinat })
   const { draft, ubah } = formDraft
+
+  const ambilMinat = useCallback(
+    () => (idMinat ? detailLomba(idMinat) : Promise.resolve(null)),
+    [idMinat],
+  )
+  const { data: minat, loading: memuatMinat, error: galatMinat } = useAsync(ambilMinat, [ambilMinat])
+  const minatSah = Boolean(minat && minat.status === STATUS_MINAT && minat.createdBy === user.id)
+
+  useEffect(() => {
+    if (minatSah && draft.dariMinat !== minat.id) ubah(isianDariMinat(minat))
+  }, [minatSah, minat, draft.dariMinat, ubah])
 
   const [error, setError] = useState({})
   const [errorBaris, setErrorBaris] = useState([])
@@ -109,15 +144,18 @@ export default function PendaftaranLomba() {
     setGalatSimpan(null)
 
     try {
-      const hasil = await buatLomba(draftKePayload(draft, user))
+      const payload = draftKePayload(draft, user)
+      const hasil = idMinat ? await lanjutkanMinat(idMinat, payload) : await buatLomba(payload)
 
       formDraft.kosongkan()
       toast({
         title: 'Pendaftaran lomba tersimpan',
-        description: `${hasil.nama} sudah masuk ke daftar lombamu.`,
+        description: idMinat
+          ? `${hasil.nama} sekarang tercatat sebagai lomba terdaftar.`
+          : `${hasil.nama} sudah masuk ke daftar lombamu.`,
         variant: 'success',
       })
-      navigate('/lomba-saya')
+      navigate(idMinat ? `/lomba-saya/${hasil.id}` : '/lomba-saya')
     } catch (kesalahan) {
       setGalatSimpan(kesalahan.message)
       toast({ title: 'Gagal menyimpan pendaftaran', variant: 'danger' })
@@ -138,17 +176,69 @@ export default function PendaftaranLomba() {
   const langkahTerakhir = indeks === langkah.length - 1
   const namaDosen = dosen?.find((item) => item.id === draft.dosenPembimbingId)?.nama
 
+  if (idMinat && memuatMinat) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <Card>
+          <CardContent>
+            <SkeletonText lines={6} />
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  if (idMinat && !minatSah) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <EmptyState
+          tone="danger"
+          icon={CircleAlert}
+          title="Minat ini tidak bisa dilanjutkan"
+          description={
+            galatMinat?.message ??
+            'Minat ini bukan milikmu, sudah dibatalkan, atau sudah didaftarkan sebelumnya.'
+          }
+          action={
+            <Button as={Link} to="/lomba-saya" variant="outline" leadingIcon={ArrowLeft}>
+              Kembali ke daftar lomba
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        title="Daftarkan Lomba"
-        description="Lengkapi data keikutsertaan dalam beberapa langkah. Isian tersimpan otomatis di peramban."
+        title={idMinat ? 'Lanjutkan Pendaftaran' : 'Daftarkan Lomba'}
+        description={
+          idMinat
+            ? `Data dari minat "${minat.nama}" sudah terisi. Lengkapi tim, bukti, dan jadwalnya.`
+            : 'Lengkapi data keikutsertaan dalam beberapa langkah. Isian tersimpan otomatis di peramban.'
+        }
         actions={
-          <Button as={Link} to="/lomba-saya" variant="ghost" leadingIcon={ArrowLeft}>
-            Kembali ke daftar
+          <Button
+            as={Link}
+            to={idMinat ? `/lomba-saya/${idMinat}` : '/lomba-saya'}
+            variant="ghost"
+            leadingIcon={ArrowLeft}
+          >
+            Kembali
           </Button>
         }
       />
+
+      {!idMinat && (
+        <p className="-mt-2 mb-6 text-sm text-slate-600">
+          Pendaftaran belum dibuka?{' '}
+          <Link to="/lomba-saya/minat/baru" className="font-semibold text-primary-700 hover:underline">
+            Catat sebagai minat
+          </Link>{' '}
+          dan kamu akan diingatkan saat pendaftaran dibuka.
+        </p>
+      )}
 
       {formDraft.draftDipulihkan && (
         <div className="mb-6 flex flex-wrap items-start gap-3 rounded-lg border border-primary-200 bg-primary-50 p-4">

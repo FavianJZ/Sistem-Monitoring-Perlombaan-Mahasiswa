@@ -1,7 +1,8 @@
 import { JENIS_TAHAPAN } from '@/config/domain'
 
-export function kunciDraft(idPengguna) {
-  return `simonlomba.draft.${idPengguna}`
+// Draft lanjutan minat punya kunci sendiri agar tidak menimpa draft pendaftaran biasa.
+export function kunciDraft(idPengguna, idMinat = null) {
+  return idMinat ? `simonlomba.draft.${idPengguna}.minat.${idMinat}` : `simonlomba.draft.${idPengguna}`
 }
 
 export function anggotaKosong() {
