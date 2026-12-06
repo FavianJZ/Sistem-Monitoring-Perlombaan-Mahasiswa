@@ -343,6 +343,39 @@ export function prestasiTerverifikasi(lomba) {
   return statusHasil(lomba) === 'terverifikasi'
 }
 
+const BOBOT_TINGKAT = { Internasional: 0, Nasional: 1, Regional: 2 }
+
+// Prestasi yang sertifikatnya sudah disetujui dosen, dari peringkat tertinggi.
+// Peringkat sama diurutkan dari tingkat tertinggi, lalu tanggal terbaru.
+export function daftarPrestasi(items = []) {
+  return items
+    .filter((lomba) => lomba.hasil?.capaian && CAPAIAN_LOMBA[lomba.hasil.capaian] && prestasiTerverifikasi(lomba))
+    .map((lomba) => ({
+      id: lomba.id,
+      nama: lomba.nama,
+      penyelenggara: lomba.penyelenggara,
+      bidang: lomba.bidang,
+      tingkat: lomba.tingkat,
+      jenis: lomba.jenis,
+      namaTim: lomba.namaTim ?? null,
+      capaian: lomba.hasil.capaian,
+      peringkat: CAPAIAN_LOMBA[lomba.hasil.capaian].peringkat,
+      tanggal: tahapanTerakhir(lomba)?.tanggalMulai ?? lomba.hasil.dilaporkanPada ?? null,
+      linkBerita: lomba.hasil.linkBerita ?? null,
+      sertifikat:
+        (lomba.berkas ?? []).find(
+          (berkas) => berkas.tipe === 'sertifikat' && berkas.statusVerifikasi === 'diterima',
+        ) ?? null,
+      lomba,
+    }))
+    .sort(
+      (a, b) =>
+        a.peringkat - b.peringkat ||
+        (BOBOT_TINGKAT[a.tingkat] ?? 9) - (BOBOT_TINGKAT[b.tingkat] ?? 9) ||
+        String(b.tanggal ?? '').localeCompare(String(a.tanggal ?? '')),
+    )
+}
+
 export function ringkasLomba(lomba, acuan = new Date()) {
   const kelengkapan = hitungKelengkapan(lomba)
   const berhenti = lombaBerhenti(lomba)

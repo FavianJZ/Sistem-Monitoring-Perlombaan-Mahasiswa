@@ -13,7 +13,13 @@ import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { useAuth } from '@/auth/AuthContext'
 import { useAsync } from '@/hooks/useAsync'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { agendaLomba, daftarLomba, statistikLomba } from '@/services/competitionService'
+import {
+  agendaLomba,
+  daftarLomba,
+  prestasiLomba,
+  statistikLomba,
+} from '@/services/competitionService'
+import { DaftarPrestasi } from '@/features/prestasi/DaftarPrestasi'
 import { filterPeserta } from '@/services/competitionQuery'
 import { formatTanggalDenganHari, toneSisaHari, waktuTahap } from '@/lib/date'
 import { labelTahapan } from '@/config/domain'
@@ -48,10 +54,12 @@ export default function DashboardMahasiswa() {
           sort: 'tahapanTerdekat',
           pageSize: 3,
         }),
-      ]).then(([statistik, agenda, perluDilengkapi]) => ({
+        prestasiLomba(filterPeserta(user)),
+      ]).then(([statistik, agenda, perluDilengkapi, prestasi]) => ({
         statistik,
         agenda,
         perluDilengkapi,
+        prestasi,
       })),
     [user],
   )
@@ -219,6 +227,8 @@ export default function DashboardMahasiswa() {
               )}
             </Card>
           </div>
+
+          <DaftarPrestasi user={user} prestasi={data.prestasi} />
         </>
       )}
 

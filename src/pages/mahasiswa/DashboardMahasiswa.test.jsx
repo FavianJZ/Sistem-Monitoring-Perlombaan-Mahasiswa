@@ -100,4 +100,24 @@ describe('Dashboard Mahasiswa', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Lomba Saya' })).toBeInTheDocument()
   })
+
+  it('menampilkan daftar prestasi terverifikasi milik mahasiswa yang masuk, urut dari peringkat tertinggi', async () => {
+    renderApp('/', { sesi: buatSesi('mhs-2') })
+
+    const daftar = await screen.findByRole('list', { name: 'Daftar prestasi' })
+    const baris = within(daftar).getAllByRole('listitem')
+    expect(baris).toHaveLength(2)
+    expect(within(baris[0]).getByText('Hackathon Bank Indonesia Digital Rupiah')).toBeInTheDocument()
+    expect(within(baris[0]).getByText('Juara 1')).toBeInTheDocument()
+    expect(within(baris[1]).getByText('Data Science Competition Telkom Indonesia')).toBeInTheDocument()
+    expect(within(baris[1]).getByText('Juara 3')).toBeInTheDocument()
+  })
+
+  it('tidak menampilkan prestasi milik mahasiswa lain', async () => {
+    renderApp('/', { sesi: SESI_MAHASISWA() })
+
+    expect(await screen.findByText('Belum ada prestasi terverifikasi')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Daftar prestasi' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Hackathon Bank Indonesia Digital Rupiah')).not.toBeInTheDocument()
+  })
 })
