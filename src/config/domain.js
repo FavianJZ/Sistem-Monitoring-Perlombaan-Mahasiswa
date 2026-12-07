@@ -18,6 +18,7 @@ export const JENIS_KEIKUTSERTAAN = [
 ]
 
 export const STATUS_LOMBA = {
+  minat: { label: 'Minat', tone: 'warning' },
   terdaftar: { label: 'Terdaftar', tone: 'primary' },
   berlangsung: { label: 'Berlangsung', tone: 'accent' },
   selesai: { label: 'Selesai', tone: 'success' },
@@ -34,6 +35,10 @@ export const ALASAN_TIDAK_LANJUT = {
 }
 
 export const CATATAN_TIDAK_LANJUT_MAKS = 500
+
+// Lomba yang pendaftarannya belum dibuka, dicatat dulu sebagai minat.
+export const STATUS_MINAT = 'minat'
+export const CATATAN_MINAT_MAKS = 500
 
 export const CAPAIAN_LOMBA = {
   juara_1: { label: 'Juara 1', tone: 'success', peringkat: 1 },

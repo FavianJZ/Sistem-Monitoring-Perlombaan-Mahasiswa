@@ -138,3 +138,92 @@ describe('pemanggilSah (CRON_SECRET opsional)', () => {
     expect(pemanggilSah('rahasia-uji-1234', 'rahasia-uji-123')).toBe(false)
   })
 })
+
+describe('pengingat pendaftaran dibuka (minat)', () => {
+  const PROFIL_DOSEN = [
+    ...PROFIL,
+    { id: 'uid-dosen', email: 'User.Dosen1@binus.ac.id', nim: null, nama: 'User-Dosen(1)' },
+  ]
+  const minat = (tanggalBuka, ubah = {}) => ({
+    id: 'minat-01',
+    created_by: 'uid-pemilik',
+    dosen_pembimbing_id: 'uid-dosen',
+    data: {
+      nama: 'Hackathon 2027',
+      penyelenggara: 'Kementerian Uji',
+      status: 'minat',
+      minat: { tanggalBuka, catatan: '' },
+      tahapan: [],
+      ...ubah,
+    },
+  })
+
+  it('membuat pengingat pada tanggal buka', () => {
+    const [pengingat, ...lain] = daftarPengingat([minat(HARI_INI)], HARI_INI)
+    expect(lain).toHaveLength(0)
+    expect(pengingat).toMatchObject({
+      lombaId: 'minat-01',
+      dosenPembimbingId: 'uid-dosen',
+      kunciTahap: `minat:${HARI_INI}`,
+      jadwal: { kode: 'buka' },
+    })
+  })
+
+  it('mengejar pengingat yang terlewat sampai 7 hari, tidak lebih', () => {
+    expect(daftarPengingat([minat(geserTanggal(HARI_INI, -7))], HARI_INI)).toHaveLength(1)
+    expect(daftarPengingat([minat(geserTanggal(HARI_INI, -8))], HARI_INI)).toHaveLength(0)
+  })
+
+  it('tidak mengirim sebelum tanggal buka atau bila tanggalnya rusak', () => {
+    expect(daftarPengingat([minat(geserTanggal(HARI_INI, 1))], HARI_INI)).toHaveLength(0)
+    expect(daftarPengingat([minat('besok')], HARI_INI)).toHaveLength(0)
+    expect(daftarPengingat([minat(undefined)], HARI_INI)).toHaveLength(0)
+  })
+
+  it('tidak mengirim email buka untuk lomba yang sudah terdaftar', () => {
+    const terdaftar = minat(HARI_INI, { status: 'terdaftar' })
+    expect(daftarPengingat([terdaftar], HARI_INI).some((p) => p.jadwal.kode === 'buka')).toBe(false)
+  })
+
+  it('dikirim ke mahasiswa dengan tembusan ke dosen pembimbing', () => {
+    const [pengingat] = daftarPengingat([minat(HARI_INI)], HARI_INI)
+    expect(penerimaPengingat(pengingat, PROFIL_DOSEN)).toEqual([
+      'user.mahasiswa1@binus.ac.id',
+      'user.dosen1@binus.ac.id',
+    ])
+  })
+
+  it('tanpa dosen pembimbing tetap terkirim ke mahasiswa saja', () => {
+    const [pengingat] = daftarPengingat([minat(HARI_INI)], HARI_INI)
+    expect(penerimaPengingat({ ...pengingat, dosenPembimbingId: null }, PROFIL_DOSEN)).toEqual([
+      'user.mahasiswa1@binus.ac.id',
+    ])
+  })
+
+  it('pengingat jadwal biasa tidak menembuskan ke dosen', () => {
+    const [pengingat] = daftarPengingat(
+      [{ ...minat(HARI_INI, { status: 'terdaftar', tahapan: [{ jenis: 'final', tanggalMulai: HARI_INI }] }) }],
+      HARI_INI,
+    )
+    expect(penerimaPengingat(pengingat, PROFIL_DOSEN)).toEqual(['user.mahasiswa1@binus.ac.id'])
+  })
+
+  it('isi email memuat nama lomba, tanggal, mahasiswa, dan tautan lanjutkan pendaftaran', () => {
+    const [pengingat] = daftarPengingat([minat(HARI_INI)], HARI_INI)
+    const { subjek, teks, html } = isiEmailPengingat(pengingat, 'https://situs.test/', {
+      namaMahasiswa: 'User-Mahasiswa(1)',
+    })
+
+    expect(subjek).toBe('Pendaftaran sudah dibuka - Hackathon 2027')
+    expect(teks).toContain('Mahasiswa: User-Mahasiswa(1)')
+    expect(teks).toContain('https://situs.test/lomba-saya/minat-01')
+    expect(html).toContain('Lanjutkan pendaftaran')
+  })
+
+  it('meloloskan karakter HTML dari isian mahasiswa', () => {
+    const [pengingat] = daftarPengingat([minat(HARI_INI, { nama: '<script>alert(1)</script>' })], HARI_INI)
+    const { html } = isiEmailPengingat(pengingat, 'https://situs.test')
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('&lt;script&gt;')
+  })
+})

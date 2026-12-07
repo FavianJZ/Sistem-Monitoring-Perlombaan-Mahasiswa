@@ -5,6 +5,11 @@ export const JADWAL_PENGINGAT = [
   { kode: 'h0', selisihHari: 0, judul: 'hari ini' },
 ]
 
+// Email "pendaftaran sudah dibuka" untuk lomba yang dicatat sebagai minat.
+// Dikirim pada tanggal buka; bila cron sempat terlewat, masih dikejar sampai 7 hari sesudahnya.
+export const JADWAL_BUKA = { kode: 'buka', selisihHari: 0, judul: 'sudah dibuka' }
+export const BATAS_KEJAR_BUKA_HARI = 7
+
 const STATUS_AKHIR = ['selesai', 'tidak_lanjut']
 
 const LABEL_TAHAPAN = {
@@ -56,6 +61,29 @@ export function daftarPengingat(barisLomba, hariIni) {
     const lomba = baris.data ?? {}
     if (STATUS_AKHIR.includes(lomba.status)) continue
 
+    if (lomba.status === 'minat') {
+      const tanggalBuka = lomba.minat?.tanggalBuka ?? ''
+      if (
+        POLA_TANGGAL.test(tanggalBuka) &&
+        tanggalBuka <= hariIni &&
+        tanggalBuka >= geserTanggal(hariIni, -BATAS_KEJAR_BUKA_HARI)
+      ) {
+        hasil.push({
+          lombaId: baris.id,
+          pemilikId: baris.created_by,
+          dosenPembimbingId: baris.dosen_pembimbing_id ?? null,
+          namaLomba: lomba.nama ?? 'Lomba',
+          namaTim: lomba.namaTim ?? null,
+          penyelenggara: lomba.penyelenggara ?? null,
+          nimAnggota: [],
+          tahap: { jenis: 'pendaftaran', tanggalMulai: tanggalBuka },
+          kunciTahap: `minat:${tanggalBuka}`,
+          jadwal: JADWAL_BUKA,
+        })
+      }
+      continue
+    }
+
     ;(lomba.tahapan ?? []).forEach((tahap, indeks) => {
       if (!POLA_TANGGAL.test(tahap?.tanggalMulai ?? '')) return
 
@@ -88,7 +116,61 @@ export function penerimaPengingat(pengingat, profil) {
     if (anggota?.email) email.add(anggota.email.toLowerCase())
   }
 
+  // Tembusan ke dosen pembimbing hanya untuk email pendaftaran dibuka, agar bisa langsung ditindaklanjuti.
+  if (pengingat.jadwal?.kode === JADWAL_BUKA.kode && pengingat.dosenPembimbingId) {
+    const dosen = profil.find((p) => p.id === pengingat.dosenPembimbingId)
+    if (dosen?.email) email.add(dosen.email.toLowerCase())
+  }
+
   return [...email]
+}
+
+function isiEmailBuka(pengingat, situsUrl, { namaMahasiswa } = {}) {
+  const tanggal = formatTanggal(pengingat.tahap.tanggalMulai)
+  const tautan = `${situsUrl.replace(/\/$/, '')}/lomba-saya/${encodeURIComponent(pengingat.lombaId)}`
+  const tim = pengingat.namaTim ? ` (Tim ${pengingat.namaTim})` : ''
+  const subjek = `Pendaftaran sudah dibuka - ${pengingat.namaLomba}`
+  const baris = [
+    ['Lomba', `${pengingat.namaLomba}${tim}`],
+    pengingat.penyelenggara && ['Penyelenggara', pengingat.penyelenggara],
+    ['Dibuka', tanggal],
+    namaMahasiswa && ['Mahasiswa', namaMahasiswa],
+  ].filter(Boolean)
+  const ajakan =
+    'Mahasiswa: lanjutkan pendaftaran di SiMonLomba agar jadwal dan berkasnya tercatat. Dosen pembimbing: email ini tembusan agar keikutsertaan bisa dikonfirmasi.'
+
+  const teks = [
+    `Pendaftaran ${pengingat.namaLomba} sudah dibuka`,
+    '',
+    ...baris.map(([label, nilai]) => `${label}: ${nilai}`),
+    '',
+    ajakan,
+    `Lanjutkan pendaftaran: ${tautan}`,
+    '',
+    'Email ini dikirim otomatis oleh SiMonLomba karena lomba ini dicatat sebagai minat.',
+  ].join('\n')
+
+  const html = `<div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; color: #334155;">
+  <div style="border-top: 4px solid #0096d6; padding: 24px; background: #ffffff;">
+    <p style="margin: 0; font-size: 13px; font-weight: 700; color: #00557f;">SiMonLomba &middot; Minat lomba</p>
+    <h2 style="margin: 12px 0 8px; font-size: 20px; color: #1e293b;">Pendaftaran sudah dibuka</h2>
+    <table style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; border-collapse: collapse;">
+      ${baris
+        .map(
+          ([label, nilai]) =>
+            `<tr><td style="padding: 2px 12px 2px 0; color: #64748b;">${amankan(label)}</td><td style="font-weight: 700;">${amankan(nilai)}</td></tr>`,
+        )
+        .join('\n      ')}
+    </table>
+    <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6;">${amankan(ajakan)}</p>
+    <p style="margin: 0 0 16px;">
+      <a href="${amankan(tautan)}" style="display: inline-block; padding: 12px 20px; background: #0077b3; color: #ffffff; font-weight: 700; font-size: 14px; text-decoration: none; border-radius: 6px;">Lanjutkan pendaftaran</a>
+    </p>
+    <p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.6;">Email ini dikirim otomatis oleh SiMonLomba karena lomba ini dicatat sebagai minat.</p>
+  </div>
+</div>`
+
+  return { subjek, teks, html }
 }
 
 function amankan(teks) {
@@ -100,7 +182,9 @@ function amankan(teks) {
     .replace(/'/g, '&#39;')
 }
 
-export function isiEmailPengingat(pengingat, situsUrl) {
+export function isiEmailPengingat(pengingat, situsUrl, tambahan = {}) {
+  if (pengingat.jadwal?.kode === JADWAL_BUKA.kode) return isiEmailBuka(pengingat, situsUrl, tambahan)
+
   const label = labelTahap(pengingat.tahap)
   const tanggal = formatTanggal(pengingat.tahap.tanggalMulai)
   const sampai = pengingat.tahap.tanggalSelesai

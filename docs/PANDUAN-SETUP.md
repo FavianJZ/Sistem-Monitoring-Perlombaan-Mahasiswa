@@ -167,7 +167,7 @@ Bila tab **Legacy API keys** tidak ada di project Anda, lihat
 ## 5. Jalankan migrasi database
 
 Migrasi adalah berkas SQL yang membuat tabel, aturan keamanan, fungsi, dan tempat penyimpanan berkas.
-Ada **14 berkas** di folder `supabase/migrations`, dan **harus dijalankan berurutan** dari nama
+Ada **15 berkas** di folder `supabase/migrations`, dan **harus dijalankan berurutan** dari nama
 berkas paling kecil.
 
 1. Di Supabase, buka **SQL Editor** -> **New query**.
@@ -196,6 +196,7 @@ Urutan berkas:
 | 12 | `20261119020000_foto_profil.sql` | Penyimpanan foto profil |
 | 13 | `20261119030000_login_google.sql` | Login Google dan lengkapi profil |
 | 14 | `20261124000000_perbaikan_audit.sql` | Akses berkas anggota tim, alat admin (ubah peran, lepas NIM) |
+| 15 | `20261207000000_minat_lomba.sql` | Minat lomba (pendaftaran belum dibuka) dan email pendaftaran dibuka |
 
 **Titik periksa** - jalankan query ini di SQL Editor:
 
@@ -205,12 +206,12 @@ select
      where table_schema = 'public'
        and table_name in ('profiles', 'data_lomba', 'kode_otorisasi_peran', 'pengingat_terkirim')) as tabel_utama,
   (select count(*) from storage.buckets where id in ('berkas-lomba', 'avatar')) as bucket,
-  (select count(*) from pg_proc where proname in ('handle_user_terdaftar', 'lengkapi_profil', 'admin_ubah_peran', 'admin_kosongkan_nim')) as fungsi;
+  (select count(*) from pg_proc where proname in ('handle_user_terdaftar', 'lengkapi_profil', 'admin_ubah_peran', 'admin_kosongkan_nim', 'minat_sah')) as fungsi;
 ```
 
-Hasil yang benar: `tabel_utama = 4`, `bucket = 2`, `fungsi = 4`.
+Hasil yang benar: `tabel_utama = 4`, `bucket = 2`, `fungsi = 5`.
 
-> Migrasi sudah diuji berurutan pada database kosong: 14/14 berhasil.
+> Migrasi sudah diuji berurutan pada database kosong: 15/15 berhasil.
 > Bila satu berkas gagal, **jangan lanjut** - lihat [Troubleshooting -> Migrasi gagal](#migrasi-gagal).
 
 ---
@@ -514,7 +515,7 @@ dengan Google**). Email pribadi diperbolehkan.
 
 Centang semuanya sebelum situs dibagikan ke mahasiswa:
 
-- [ ] Ke-14 migrasi berhasil; query periksa di bagian 5 menghasilkan `4 / 2 / 4`.
+- [ ] Ke-15 migrasi berhasil; query periksa di bagian 5 menghasilkan `4 / 2 / 5`.
 - [ ] Kode dosen dan admin **sudah diganti** (bagian 6).
 - [ ] SMTP Gmail tersimpan; dua template email berisi kode (bagian 8).
 - [ ] **Confirm email** menyala (bagian 9).

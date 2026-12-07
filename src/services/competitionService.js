@@ -19,7 +19,13 @@ import {
   urutkanLomba,
 } from './competitionQuery'
 import { akhirBulan, awalBulan, toISODate } from '@/lib/date'
-import { ALASAN_TIDAK_LANJUT, CAPAIAN_LOMBA, CATATAN_TIDAK_LANJUT_MAKS } from '@/config/domain'
+import {
+  ALASAN_TIDAK_LANJUT,
+  CAPAIAN_LOMBA,
+  CATATAN_MINAT_MAKS,
+  CATATAN_TIDAK_LANJUT_MAKS,
+  STATUS_MINAT,
+} from '@/config/domain'
 
 class ServiceError extends Error {
   constructor(message, { status = 400, kode } = {}) {
@@ -149,7 +155,161 @@ export async function buatLomba(payload, opsi = {}) {
   return ringkasLomba(tersimpan ?? record, sekarang(opsi))
 }
 
-const KOLOM_TERKUNCI = ['id', 'createdBy', 'status', 'hasil', 'tidakLanjut']
+const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/
+
+export function validasiMinat(payload = {}, acuan = new Date()) {
+  const error = {}
+  if (!payload.nama?.trim()) error.nama = 'Nama perlombaan wajib diisi.'
+  if (!payload.penyelenggara?.trim()) error.penyelenggara = 'Penyelenggara wajib diisi.'
+  if (!payload.bidang) error.bidang = 'Pilih bidang lomba.'
+  if (!payload.tingkat) error.tingkat = 'Pilih tingkat lomba.'
+  if (!['individu', 'tim'].includes(payload.jenis)) error.jenis = 'Pilih jenis keikutsertaan.'
+
+  const tanggal = payload.tanggalBuka ?? ''
+  if (!POLA_TANGGAL.test(tanggal) || Number.isNaN(new Date(`${tanggal}T00:00:00`).getTime())) {
+    error.tanggalBuka = 'Isi tanggal pendaftaran dibuka.'
+  } else if (tanggal < toISODate(acuan)) {
+    error.tanggalBuka = 'Tanggal ini sudah lewat. Bila pendaftaran sudah dibuka, langsung daftarkan lombanya.'
+  }
+
+  if ((payload.catatan ?? '').length > CATATAN_MINAT_MAKS) {
+    error.catatan = `Catatan maksimal ${CATATAN_MINAT_MAKS} karakter.`
+  }
+  if (payload.linkPublikasi?.trim() && !/^https?:\/\/\S+$/i.test(payload.linkPublikasi.trim())) {
+    error.linkPublikasi = 'Tautan harus diawali http:// atau https://'
+  }
+
+  return { valid: Object.keys(error).length === 0, error }
+}
+
+export async function buatMinat(payload, opsi = {}) {
+  await jeda(opsi.jeda)
+  const acuan = sekarang(opsi)
+
+  const { valid, error } = validasiMinat(payload, acuan)
+  if (!valid) {
+    throw new ServiceError(Object.values(error)[0], { kode: 'MINAT_TIDAK_VALID' })
+  }
+  if (!payload?.createdBy) {
+    throw new ServiceError('Pemilik data tidak diketahui.', { kode: 'PEMILIK_KOSONG' })
+  }
+
+  const id = await store.idLombaBaru()
+  const record = {
+    id,
+    nama: payload.nama.trim(),
+    penyelenggara: payload.penyelenggara.trim(),
+    bidang: payload.bidang,
+    tingkat: payload.tingkat,
+    jenis: payload.jenis,
+    namaTim: payload.jenis === 'tim' ? payload.namaTim?.trim() || null : null,
+    dosenPembimbingId: payload.dosenPembimbingId || null,
+    linkPublikasi: payload.linkPublikasi?.trim() || null,
+    posterUrl: null,
+    status: STATUS_MINAT,
+    minat: { tanggalBuka: payload.tanggalBuka, catatan: payload.catatan?.trim() || '' },
+    createdBy: payload.createdBy,
+    createdAt: toISODate(acuan),
+    anggota: bersihkanAnggota(payload.anggota, id),
+    berkas: [],
+    tahapan: [],
+    hasil: null,
+  }
+
+  const tersimpan = await store.tambah(record)
+  return ringkasLomba(tersimpan ?? record, acuan)
+}
+
+export async function perbaruiMinat(id, payload, opsi = {}) {
+  await jeda(opsi.jeda)
+  const acuan = sekarang(opsi)
+
+  const { valid, error } = validasiMinat(payload, acuan)
+  if (!valid) {
+    throw new ServiceError(Object.values(error)[0], { kode: 'MINAT_TIDAK_VALID' })
+  }
+
+  let bukanMinat = false
+  const hasil = await store.perbarui(id, (lomba) => {
+    if (lomba.status !== STATUS_MINAT) {
+      bukanMinat = true
+      return lomba
+    }
+    return {
+      ...lomba,
+      nama: payload.nama.trim(),
+      penyelenggara: payload.penyelenggara.trim(),
+      bidang: payload.bidang,
+      tingkat: payload.tingkat,
+      jenis: payload.jenis,
+      namaTim: payload.jenis === 'tim' ? payload.namaTim?.trim() || null : null,
+      dosenPembimbingId: payload.dosenPembimbingId || null,
+      linkPublikasi: payload.linkPublikasi?.trim() || null,
+      minat: { tanggalBuka: payload.tanggalBuka, catatan: payload.catatan?.trim() || '' },
+    }
+  })
+
+  if (!hasil) {
+    throw new ServiceError('Minat lomba ini tidak ditemukan.', { status: 404, kode: 'LOMBA_TIDAK_ADA' })
+  }
+  if (bukanMinat) {
+    throw new ServiceError('Lomba ini sudah didaftarkan, ubah lewat halaman detail lomba.', {
+      status: 409,
+      kode: 'BUKAN_MINAT',
+    })
+  }
+  return ringkasLomba(hasil, acuan)
+}
+
+// Mengubah minat menjadi pendaftaran lomba biasa pada baris yang sama,
+// sehingga dosen pembimbing yang sudah memantau minat tetap melihat lomba ini.
+export async function lanjutkanMinat(id, payload, opsi = {}) {
+  await jeda(opsi.jeda)
+  const acuan = sekarang(opsi)
+
+  if (!payload?.nama?.trim()) {
+    throw new ServiceError('Nama perlombaan wajib diisi.', { kode: 'NAMA_KOSONG' })
+  }
+
+  let bukanMinat = false
+  const hasil = await store.perbarui(id, (lomba) => {
+    if (lomba.status !== STATUS_MINAT) {
+      bukanMinat = true
+      return lomba
+    }
+    return {
+      ...lomba,
+      nama: payload.nama.trim(),
+      penyelenggara: payload.penyelenggara?.trim() ?? lomba.penyelenggara,
+      bidang: payload.bidang ?? lomba.bidang,
+      tingkat: payload.tingkat ?? lomba.tingkat,
+      jenis: payload.jenis ?? lomba.jenis,
+      namaTim: payload.jenis === 'tim' ? (payload.namaTim?.trim() ?? null) : null,
+      dosenPembimbingId: payload.dosenPembimbingId ?? null,
+      linkPublikasi: payload.linkPublikasi?.trim() || null,
+      posterUrl: payload.posterUrl ?? null,
+      status: 'terdaftar',
+      minat: null,
+      anggota: bersihkanAnggota(payload.anggota, id),
+      berkas: bersihkanBerkas(payload.berkas, id),
+      tahapan: bersihkanTahapan(payload.tahapan, id),
+    }
+  })
+
+  if (!hasil) {
+    throw new ServiceError('Minat lomba ini tidak ditemukan. Mungkin sudah dibatalkan.', {
+      status: 404,
+      kode: 'LOMBA_TIDAK_ADA',
+    })
+  }
+  if (bukanMinat) {
+    throw new ServiceError('Lomba ini sudah didaftarkan sebelumnya.', { status: 409, kode: 'BUKAN_MINAT' })
+  }
+
+  return ringkasLomba(hasil, acuan)
+}
+
+const KOLOM_TERKUNCI = ['id', 'createdBy', 'status', 'hasil', 'tidakLanjut', 'minat']
 
 function tanpaKolomTerkunci(patch = {}) {
   return Object.fromEntries(

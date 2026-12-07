@@ -9,6 +9,7 @@ import PendaftaranLomba from '@/pages/mahasiswa/PendaftaranLomba'
 import DetailLombaSaya from '@/pages/mahasiswa/DetailLombaSaya'
 import Profil from '@/pages/mahasiswa/Profil'
 import PrestasiSaya from '@/pages/mahasiswa/PrestasiSaya'
+import FormMinat from '@/pages/mahasiswa/FormMinat'
 import DashboardMonitoring from '@/pages/dosen/DashboardMonitoring'
 import MonitoringLomba from '@/pages/dosen/MonitoringLomba'
 import DetailLombaDosen from '@/pages/dosen/DetailLombaDosen'
@@ -47,6 +48,8 @@ export default function App({ sesiAwal }) {
                 <Route index element={<DashboardMahasiswa />} />
                 <Route path="lomba-saya" element={<LombaSaya />} />
                 <Route path="lomba-saya/baru" element={<PendaftaranLomba />} />
+                <Route path="lomba-saya/minat/baru" element={<FormMinat />} />
+                <Route path="lomba-saya/minat/:id/ubah" element={<FormMinat />} />
                 <Route path="lomba-saya/:id" element={<DetailLombaSaya />} />
                 <Route path="prestasi" element={<PrestasiSaya />} />
               </Route>

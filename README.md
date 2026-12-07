@@ -18,10 +18,14 @@ mendapat arsip prestasi yang siap diekspor untuk laporan akreditasi.
 - Lapor hasil beserta sertifikat; prestasi baru dihitung setelah sertifikat diverifikasi dosen.
 - Anggota tim (dicocokkan lewat NIM) ikut melihat lomba dan berkasnya; hanya ketua yang bisa mengubah.
 - Status *Tidak Lanjut* untuk lomba yang gugur, mundur, atau dibatalkan.
+- **Minat lomba**: catat lomba yang pendaftarannya belum dibuka beserta dosen pembimbing yang dituju;
+  saat pendaftaran dibuka, email pengingat dikirim (tembusan ke dosen) dan minat bisa dilanjutkan jadi pendaftaran.
+- **Prestasi Saya**: kartu prestasi terverifikasi seukuran gambar LinkedIn, bisa diunduh sebagai PNG.
 
 **Dosen pembimbing dan admin program studi**
 - Dashboard monitoring: sebaran status, tingkat, bidang, dan prestasi terverifikasi.
 - Verifikasi berkas (setujui/tolak dengan catatan), kalender agenda, filter lengkap.
+- Filter status *Minat* untuk melihat mahasiswa yang berminat ikut lomba yang belum buka pendaftaran.
 - Arsip prestasi dengan ekspor CSV, Excel, dan PDF.
 - Admin: menu **Kelola Pengguna** untuk mengubah peran akun dan melepas NIM yang diklaim akun yang salah.
 
@@ -30,7 +34,7 @@ mendapat arsip prestasi yang siap diekspor untuk laporan akreditasi.
 - **Masuk dengan Google** (opsional) dengan langkah *Lengkapi profil* (NIM, angkatan, prodi).
 - Foto profil: unggah sendiri atau otomatis dari Google.
 - **Pengingat jadwal**: lonceng di aplikasi untuk tahapan hari ini sampai 3 hari ke depan, dan
-  email otomatis pukul 07.00 WIB pada H-3 dan hari H.
+  email otomatis pukul 07.00 WIB pada H-3 dan hari H, serta email *pendaftaran sudah dibuka* untuk minat lomba.
 - Tampilan responsif untuk ponsel.
 
 **Keamanan**
@@ -59,7 +63,7 @@ src/
   pages/         halaman mahasiswa, dosen, masuk/daftar, privasi
   services/      akses data (Supabase atau data contoh lokal)
 supabase/
-  migrations/    14 berkas SQL, dijalankan berurutan
+  migrations/    15 berkas SQL, dijalankan berurutan
   templates/     template email kode OTP (Confirm sign up, Reset password)
   functions/     Edge Function kirim-pengingat
 docs/            panduan setup dan dokumentasi

@@ -1,8 +1,9 @@
-import { CircleCheck, CircleDashed, CircleSlash, FileWarning, Loader, Medal } from 'lucide-react'
+import { Bookmark, CircleCheck, CircleDashed, CircleSlash, FileWarning, Loader, Medal } from 'lucide-react'
 import { Badge } from './Badge'
 import { CAPAIAN_LOMBA, STATUS_LOMBA } from '@/config/domain'
 
 const STATUS_ICONS = {
+  minat: Bookmark,
   terdaftar: CircleDashed,
   berlangsung: Loader,
   selesai: CircleCheck,

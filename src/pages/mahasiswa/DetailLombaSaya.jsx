@@ -36,6 +36,8 @@ import { RingkasanTidakLanjut } from '@/features/lomba/RingkasanTidakLanjut'
 import { ModalEditLomba } from '@/features/lomba/ModalEditLomba'
 import { ModalTidakLanjut } from '@/features/lomba/ModalTidakLanjut'
 import { ModalHapusLomba } from '@/features/lomba/ModalHapusLomba'
+import { DetailMinat } from '@/features/minat/DetailMinat'
+import { STATUS_MINAT } from '@/config/domain'
 
 export default function DetailLombaSaya() {
   const { id } = useParams()
@@ -86,8 +88,28 @@ export default function DetailLombaSaya() {
     )
   }
 
-  const tahapan = tahapanTerurut(lomba)
   const pemilik = lomba.createdBy === user?.id
+
+  if (lomba.status === STATUS_MINAT) {
+    return (
+      <DetailMinat
+        lomba={lomba}
+        role="mahasiswa"
+        pemilik={pemilik}
+        kembaliKe="/lomba-saya"
+        onTerhapus={(terhapus) => {
+          toast({
+            title: 'Minat dibatalkan',
+            description: `${terhapus.nama} dihapus dari daftar minatmu.`,
+            variant: 'success',
+          })
+          navigate('/lomba-saya', { replace: true })
+        }}
+      />
+    )
+  }
+
+  const tahapan = tahapanTerurut(lomba)
 
   const tabs = [
     { id: 'info', label: 'Info' },
